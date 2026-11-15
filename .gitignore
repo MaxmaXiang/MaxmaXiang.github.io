@@ -1,0 +1,24 @@
+# ---- 依赖 ----
+node_modules/
+
+# ---- 生成产物 ----
+# public/ 由 hexo generate 生成，hexo deploy 会把它推送到 main 分支（线上站点）
+public/
+.deploy_git/
+db.json
+
+# ---- 主题 ----
+# 主题是独立的 git 仓库（themes/butterfly），不纳入本仓库；
+# 恢复方法见 README.md（clone 后 checkout 到指定 commit）
+themes/
+
+# ---- 杂项 / 备份文件 ----
+_config.landscape.yml
+.npmignore
+*.zip
+*_冲突*.json
+*_冲突*.yml
+.~*
+~$*
+.DS_Store
+Thumbs.db
