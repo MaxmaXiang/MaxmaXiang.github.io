@@ -48,20 +48,6 @@ Higress 内置 **MCP Server 插件**，能够**无需编写代码**，将企业�
 
 
 
-测试环境higress地址：
-
-控制台：http://172.31.70.156:8001/
-
-网关入口：[Welcome to Higress!](http://172.31.70.156:8080/)和[Welcome to Higre](https://172.31.70.156:8443/)
-
-生产环境higress地址：
-
-控制台：http://172.31.10.44:32561/
-
-网关入口：http://172.31.10.41:32013/和https://172.31.10.41:32518/
-
-用户名admin密码Bzzc@934#
-
 ## 1.添加服务来源
 
 ![image-20251113111128448](C:\Users\Developer\AppData\Roaming\Typora\typora-user-images\image-20251113111128448.png)
@@ -123,7 +109,7 @@ tools:
     - key: "Authorization"
       value: "{{.args.Authorization}}"
     method: "GET"
-    url: "http://172.31.10.113:33001/app/duty/appUserSign/listByOrg?signDate={{.args.signDate}}&orgId={{.args.orgId}}"
+    url: "https://api.example.invalid/endpoint"
   responseTemplate:
     body: |-
       {{- if eq .status "200" }}
@@ -163,7 +149,7 @@ tools:
 
 【mcp服务器插件配置】
 
-新配置的功能是获取当日值班的数据，url是http://172.31.70.156:8080/duty-service/app/duty/appUserSign/listByOrg，是get请求，入参有signDate，格式是yyyy-MM-dd HH:mm:ss，默认传今天，还有orgId，组织机构id，默认传-1，就是全部的意思，返回的结果是这样的：
+新配置的功能是获取当日值班的数据，url是https://api.example.invalid/endpoint，是get请求，入参有signDate，格式是yyyy-MM-dd HH:mm:ss，默认传今天，还有orgId，组织机构id，默认传-1，就是全部的意思，返回的结果是这样的：
 
 【结果返回实际结果】
 
@@ -210,7 +196,7 @@ tools:
     - key: "Authorization"
       value: "{{.args.Authorization}}"
     method: "GET"
-    url: "http://172.31.10.113:33001/app/duty/appUserSign/listByOrg?signDate={{.args.signDate}}&orgId={{.args.orgId}}"
+    url: "https://api.example.invalid/endpoint"
   responseTemplate:
     body: |-
       {{- if eq .status "200" }}
@@ -246,7 +232,7 @@ tools:
 
 
 
-新配置的功能是根据机场三字码获取半小时天气的数据，url是http://172.31.70.156:8080/production-service，是post请求，入参有airportCode，是机场的三字码，入参的json格式是这样的：{"entity": {"airportCode": "URC"}}，返回的结果是这样的：
+新配置的功能是根据机场三字码获取半小时天气的数据，url是https://api.example.invalid/endpoint，是post请求，入参有airportCode，是机场的三字码，入参的json格式是这样的：{"entity": {"airportCode": "URC"}}，返回的结果是这样的：
 
 {
   "status": "200", 
@@ -742,7 +728,7 @@ tools:
     - key: "Authorization"
       value: "{{.args.Authorization}}"
     method: "POST"
-    url: "http://production-service/production-service/app/production/weather/getWeatherPredictionByHour"
+    url: "https://api.example.invalid/endpoint"
   responseTemplate:
     body: "{{- if eq .status \"200\" }}\n## {{ .result.cccc }} 机场半小时天气报告\n\n**观测时间\
       **: {{ .result.odate }} {{ .result.otime }} UTC  \n**接收时间**: {{ .result.receivetime\
@@ -805,7 +791,7 @@ tools:
     - key: "Authorization"
       value: "{{.args.Authorization}}"
     method: "POST"
-    url: "http://production-service/production-service/app/production/weather/getWeatherPredictionByHour"
+    url: "https://api.example.invalid/endpoint"
   responseTemplate:
     body: "{{- if eq .status \"200\" }}\n## {{ .result.cccc }} 机场半小时天气报告\n\n**观测时间\
       **: {{ .result.odate }} {{ .result.otime }} UTC  \n**接收时间**: {{ .result.receivetime\
@@ -834,7 +820,7 @@ tools:
 
 
 
-新配置的功能是获取9小时或者24小时天气数据，url是http://172.31.70.156:8080/production-service/app/production/weather/getWeatherPrediction，是POST请求，入参有airportCode，是机场三字码，timeInterval，天气类型（FC 9小时； FT 24小时），入参json是这样的：{"entity": {"airportCode": "URC", "timeInterval": "FT"}}。返回的结果是这样的：
+新配置的功能是获取9小时或者24小时天气数据，url是https://api.example.invalid/endpoint，是POST请求，入参有airportCode，是机场三字码，timeInterval，天气类型（FC 9小时； FT 24小时），入参json是这样的：{"entity": {"airportCode": "URC", "timeInterval": "FT"}}。返回的结果是这样的：
 
 {
   "status": "200", 
