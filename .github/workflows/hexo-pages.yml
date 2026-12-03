@@ -1,0 +1,88 @@
+name: Build and deploy Hexo to Pages
+
+on:
+  push:
+    branches: [source]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hexo-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/source'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - name: Checkout Hexo source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install the pinned Butterfly theme
+        run: |
+          git clone https://github.com/jerryc127/hexo-theme-butterfly.git themes/butterfly
+          git -C themes/butterfly checkout --detach ca030589fb1c1d99d34c3963c0dff35c8f474b46
+      - name: Generate static site
+        run: |
+          npm run clean
+          npm run build
+      - name: Validate generated site
+        run: |
+          test -s public/index.html
+          test -s public/search.xml
+          test -s public/CNAME
+          test "$(cat public/CNAME)" = mxblog.tech
+          printf '%s\n' "$GITHUB_SHA" > public/build-info.txt
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify published commit and public endpoints
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 15); do
+            actual="$(curl -fsSL --max-time 10 "https://mxblog.tech/build-info.txt?sha=$GITHUB_SHA" || true)"
+            if [ "$actual" = "$GITHUB_SHA" ]; then
+              curl -fsSL --max-time 15 https://mxblog.tech/ -o /dev/null
+              curl -fsSL --max-time 15 https://mxblog.tech/search.xml -o /dev/null
+              echo "Verified deployment of $GITHUB_SHA at https://mxblog.tech/"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Public domain does not yet serve the expected source commit"
+          exit 1
