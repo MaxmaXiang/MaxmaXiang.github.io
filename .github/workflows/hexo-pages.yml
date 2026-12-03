@@ -82,7 +82,8 @@ jobs:
 
   verify:
     needs: deploy
-    runs-on: ubuntu-latest
+    # Playwright 1.57 supports Ubuntu 24.04; ubuntu-latest may move to unsupported versions.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Verify published commit and public endpoints
@@ -119,11 +120,19 @@ jobs:
           "$RUNNER_TEMP/hexo-qa/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run live desktop and mobile browser checks
         run: NODE_PATH="$RUNNER_TEMP/hexo-qa/node_modules" node .github/scripts/verify-live.cjs
+      - name: Record early QA failure
+        if: always()
+        run: |
+          if [ ! -f qa-report/report.md ]; then
+            mkdir -p qa-report
+            printf '# Browser QA incomplete\n\nCommit: %s\n\nBrowser checks did not complete. See the failed step logs.\n' "$GITHUB_SHA" > qa-report/report.md
+            cat qa-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload browser verification report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hexo-browser-qa-${{ github.run_attempt }}
           path: qa-report/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
