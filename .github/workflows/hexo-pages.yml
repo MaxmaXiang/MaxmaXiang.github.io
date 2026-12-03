@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -46,6 +47,19 @@ jobs:
           test -s public/CNAME
           test "$(cat public/CNAME)" = mxblog.tech
           printf '%s\n' "$GITHUB_SHA" > public/build-info.txt
+      - name: Install QA HTML parser
+        run: npm install --prefix "$RUNNER_TEMP/hexo-qa" --no-save --package-lock=false --no-audit --no-fund cheerio@1.1.2
+      - name: Prepare article verification manifest
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: NODE_PATH="$RUNNER_TEMP/hexo-qa/node_modules" node .github/scripts/prepare-verification.cjs
+      - name: Upload verification manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: hexo-qa-manifest
+          path: qa-manifest/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -69,7 +83,7 @@ jobs:
   verify:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - name: Verify published commit and public endpoints
         run: |
@@ -86,3 +100,30 @@ jobs:
           done
           echo "::error::Public domain does not yet serve the expected source commit"
           exit 1
+      - name: Checkout verification scripts
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js for browser QA
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Download verification manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: hexo-qa-manifest
+          path: qa-manifest
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hexo-qa" --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0 cheerio@1.1.2
+          "$RUNNER_TEMP/hexo-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run live desktop and mobile browser checks
+        run: NODE_PATH="$RUNNER_TEMP/hexo-qa/node_modules" node .github/scripts/verify-live.cjs
+      - name: Upload browser verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hexo-browser-qa-${{ github.run_attempt }}
+          path: qa-report/
+          if-no-files-found: warn
+          retention-days: 30
